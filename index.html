@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auto GitHub Image Gallery</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f4f9;
+            color: #333;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        #counter {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .gallery-item {
+            background: #fff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s;
+        }
+        .gallery-item:hover {
+            transform: translateY(-4px);
+        }
+        .gallery-item img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            display: block;
+        }
+        .image-title {
+            padding: 8px;
+            font-size: 12px;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            background: #fff;
+        }
+        .loading {
+            text-align: center;
+            font-size: 18px;
+            color: #555;
+            margin-top: 50px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>GitHub Auto Image Gallery</h1>
+    <div id="counter">Loading images...</div>
+    
+    <div class="gallery" id="image-gallery"></div>
+
+    <script>
+        // --- CONFIGURATION ---
+        const username = "alpha8398";
+        const repo = "jackie_julie_sailu_photos";
+        const folderPath = "uploaded"; // Leave blank "" if images are in the root directory
+        // ---------------------
+
+        async function loadImages() {
+            const gallery = document.getElementById("image-gallery");
+            const counter = document.getElementById("counter");
+            const apiUrl = `https://api.github.com/repos/${username}/${repo}/contents/${folderPath}`;
+
+            try {
+                const response = await fetch(apiUrl);
+                if (!response.ok) throw new Error("Failed to fetch repository contents.");
+                
+                const files = await response.json();
+                
+                // Filter only image files (jpg, jpeg, png, gif, webp, etc.)
+                const imageExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.svg'];
+                const imageFiles = files.filter(file => {
+                    if (file.type !== 'file') return false;
+                    return imageExtensions.some(ext => file.name.toLowerCase().endsWith(ext));
+                });
+
+                counter.textContent = `Showing ${imageFiles.length} images`;
+                gallery.innerHTML = "";
+
+                if (imageFiles.length === 0) {
+                    gallery.innerHTML = "<p class='loading'>No images found in this folder.</p>";
+                    return;
+                }
+
+                imageFiles.forEach(file => {
+                    const item = document.createElement("div");
+                    item.className = "gallery-item";
+
+                    // Use raw.githubusercontent.com for fast loading
+                    const rawUrl = `https://raw.githubusercontent.com/${username}/${repo}/main/${file.path}`;
+
+                    item.innerHTML = `
+                        <a href="${rawUrl}" target="_blank">
+                            <img src="${rawUrl}" alt="${file.name}" loading="lazy">
+                        </a>
+                        <div class="image-title" title="${file.name}">${file.name}</div>
+                    `;
+                    gallery.appendChild(item);
+                });
+
+            } catch (error) {
+                console.error(error);
+                counter.textContent = "Error loading images. Check your configuration or repo privacy.";
+            }
+        }
+
+        loadImages();
+    </script>
+
+</body>
+</html>
